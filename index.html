@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>POS Venta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --blue:#0ea5e9;
+  --blue-dark:#0284c7;
+  --text:#0f172a;
+  --muted:#64748b;
+}
+
+*{box-sizing:border-box;font-family:Segoe UI,system-ui;}
+body{
+  margin:0;
+  background:#f8fafc;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  color:var(--text);
+}
+
+/* HEADER */
+header{
+  background:linear-gradient(90deg,var(--blue),var(--blue-dark));
+  color:white;
+  padding:14px 18px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+/* TICKETS */
+.tickets-bar{
+  background:white;
+  display:flex;
+  gap:6px;
+  padding:6px 10px;
+  overflow-x:auto;
+}
+
+.ticket-tab{
+  padding:6px 12px;
+  background:#e0f2fe;
+  border-radius:999px;
+  cursor:pointer;
+  font-size:14px;
+}
+.ticket-tab.active{background:var(--blue);color:white;}
+.ticket-tab.add{background:#f1f5f9;font-weight:bold;}
+
+/* ACTIONS */
+.actions{
+  background:white;
+  padding:6px 12px;
+  display:flex;
+  gap:10px;
+  font-size:13px;
+  color:var(--muted);
+}
+
+/* MAIN */
+main{
+  flex:1;
+  display:grid;
+  grid-template-columns:3fr 1fr;
+  gap:10px;
+  padding:10px;
+  background:white;
+}
+
+/* TICKET */
+.ticket{
+  display:flex;
+  flex-direction:column;
+}
+.ticket input{
+  padding:14px;
+  font-size:16px;
+  border:none;
+  outline:none;
+  background:#f8fafc;
+}
+
+.ticket-body{
+  flex:1;
+  overflow:auto;
+}
+.ticket table{
+  width:100%;
+  border-collapse:collapse;
+}
+.ticket th,.ticket td{
+  padding:10px;
+  border-bottom:1px solid #e5e7eb;
+}
+.ticket th{
+  background:#f8fafc;
+  position:sticky;
+  top:0;
+}
+
+/* CANTIDAD EDITABLE */
+.qty{
+  cursor:pointer;
+  text-align:center;
+}
+.qty input{
+  width:60px;
+  padding:6px;
+  font-size:16px;
+  text-align:center;
+}
+
+/* EMPTY */
+.empty{
+  padding:40px;
+  text-align:center;
+  color:var(--muted);
+}
+
+/* SIDE */
+.side{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:10px;
+}
+.total{
+  font-size:36px;
+  font-weight:700;
+}
+
+/* BUTTONS */
+button{
+  padding:14px;
+  font-size:16px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+}
+.primary{background:var(--blue);color:white;}
+.secondary{background:#e5e7eb;}
+
+/* MODAL */
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.45);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:1000;
+}
+.modal-window{
+  background:white;
+  width:90%;
+  max-width:560px;
+  max-height:80vh;
+  border-radius:14px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.modal-header{
+  background:linear-gradient(90deg,var(--blue),var(--blue-dark));
+  color:white;
+  padding:14px 16px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.modal-close{
+  background:transparent;
+  border:none;
+  color:white;
+  font-size:20px;
+  cursor:pointer;
+}
+.modal-body{
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  flex:1;
+}
+.modal-body input{
+  padding:12px;
+  border-radius:8px;
+  border:1px solid #e5e7eb;
+  font-size:16px;
+}
+.modal-list{
+  flex:1;
+  overflow:auto;
+}
+.item{
+  padding:10px;
+  border-bottom:1px solid #e5e7eb;
+  cursor:pointer;
+}
+.item:hover{background:#f1f5f9;}
+
+@media(max-width:900px){
+  main{grid-template-columns:1fr;}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div onclick="openClienteModal()" style="cursor:pointer">
+    Cliente: <strong id="clienteNombre">VENTA MOSTRADOR</strong>
+    <div style="font-size:13px">Ajuste: <span id="clienteFactor">0%</span></div>
+  </div>
+  <strong>VENTA</strong>
+</header>
+
+<div class="tickets-bar" id="ticketsBar"></div>
+
+<div class="actions">
+  <span>F2 Producto</span>
+  <span>F3 Cliente</span>
+  <span>Tap Cantidad</span>
+</div>
+
+<main>
+
+<div class="ticket">
+  <input id="codigo" placeholder="Código / escanear..." autofocus>
+  <div class="ticket-body">
+    <table>
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Cant.</th>
+          <th>Precio</th>
+          <th>Subtotal</th>
+        </tr>
+      </thead>
+      <tbody id="ticketBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="side">
+  <div class="total">$<span id="total">0.00</span></div>
+  <div>
+    <button class="secondary" onclick="openProductoModal()">Buscar producto</button>
+    <button class="primary" style="margin-top:10px;">Cobrar</button>
+  </div>
+</div>
+
+</main>
+
+<!-- MODALES -->
+<div class="modal" id="clienteModal">
+  <div class="modal-window">
+    <div class="modal-header">
+      <span>Buscar cliente</span>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input placeholder="Nombre..." onkeyup="renderClientes(this.value)">
+      <div class="modal-list" id="clienteList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="productoModal">
+  <div class="modal-window">
+    <div class="modal-header">
+      <span>Buscar producto</span>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input placeholder="Nombre o marca..." onkeyup="renderProductos(this.value)">
+      <div class="modal-list" id="productoList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==== DATA ====
+const clientes=[
+  {id:1,nombre:"VENTA MOSTRADOR",factor:0},
+  {id:2,nombre:"Farmacia López",factor:-10},
+  {id:3,nombre:"Hospital Central",factor:-15}
+];
+const productos=Array.from({length:20},(_,i)=>({
+  codigo:"P"+(1000+i),
+  nombre:"Producto "+(i+1),
+  precio:10+i*2
+}));
+
+let tickets=[], ticketActivo=0, clienteActual=clientes[0];
+
+// ==== TICKETS ====
+function nuevoTicket(){
+  tickets.push({cliente:clientes[0],items:[]});
+  ticketActivo=tickets.length-1;
+  renderTickets(); renderTicket();
+}
+function renderTickets(){
+  ticketsBar.innerHTML="";
+  tickets.forEach((t,i)=>{
+    const total=t.items.reduce((s,x)=>s+calcPrecio(x)*x.cantidad,0);
+    const d=document.createElement("div");
+    d.className="ticket-tab"+(i===ticketActivo?" active":"");
+    d.textContent=`Ticket ${i+1} $${total.toFixed(2)}`;
+    d.onclick=()=>{ticketActivo=i;clienteActual=t.cliente;updateCliente();renderTicket();};
+    ticketsBar.appendChild(d);
+  });
+  const add=document.createElement("div");
+  add.className="ticket-tab add"; add.textContent="+";
+  add.onclick=nuevoTicket;
+  ticketsBar.appendChild(add);
+}
+nuevoTicket();
+
+// ==== CLIENTES ====
+function openClienteModal(){clienteModal.style.display="flex";renderClientes("");}
+function renderClientes(q){
+  clienteList.innerHTML="";
+  clientes.filter(c=>c.nombre.toLowerCase().includes(q.toLowerCase()))
+    .forEach(c=>{
+      const d=document.createElement("div");
+      d.className="item";
+      d.textContent=`${c.nombre} (${c.factor}%)`;
+      d.onclick=()=>{
+        clienteActual=c;
+        tickets[ticketActivo].cliente=c;
+        updateCliente(); renderTicket(); closeModals();
+      };
+      clienteList.appendChild(d);
+    });
+}
+function updateCliente(){
+  clienteNombre.textContent=clienteActual.nombre;
+  clienteFactor.textContent=clienteActual.factor+"%";
+}
+
+// ==== PRODUCTOS ====
+function openProductoModal(){productoModal.style.display="flex";renderProductos("");}
+function renderProductos(q){
+  productoList.innerHTML="";
+  productos.filter(p=>p.nombre.toLowerCase().includes(q.toLowerCase()))
+    .forEach(p=>{
+      const d=document.createElement("div");
+      d.className="item";
+      d.textContent=`${p.codigo} - ${p.nombre} ($${p.precio})`;
+      d.onclick=()=>addProducto(p);
+      productoList.appendChild(d);
+    });
+}
+function addProducto(p){
+  const t=tickets[ticketActivo];
+  let i=t.items.find(x=>x.codigo===p.codigo);
+  if(i) i.cantidad++;
+  else t.items.push({codigo:p.codigo,nombre:p.nombre,base:p.precio,cantidad:1});
+  renderTicket(); renderTickets(); closeModals(); codigo.focus();
+}
+
+// ==== TICKET ====
+function calcPrecio(i){return i.base+(i.base*clienteActual.factor/100);}
+function editarCantidad(index){
+  const i=tickets[ticketActivo].items[index];
+  ticketBody.rows[index].cells[1].innerHTML=
+    `<input type="number" min="1" value="${i.cantidad}"
+      onblur="guardarCantidad(${index},this.value)"
+      onkeydown="if(event.key==='Enter')this.blur()">`;
+  ticketBody.rows[index].cells[1].querySelector("input").focus();
+}
+function guardarCantidad(index,val){
+  tickets[ticketActivo].items[index].cantidad=Math.max(1,parseInt(val));
+  renderTicket(); renderTickets();
+}
+function renderTicket(){
+  const t=tickets[ticketActivo];
+  ticketBody.innerHTML="";
+  if(t.items.length===0){
+    ticketBody.innerHTML=`<tr><td colspan="4" class="empty">Agrega productos para iniciar la venta</td></tr>`;
+    total.textContent="0.00"; return;
+  }
+  let sum=0;
+  t.items.forEach((i,idx)=>{
+    const p=calcPrecio(i), sub=p*i.cantidad;
+    sum+=sub;
+    ticketBody.innerHTML+=`
+      <tr>
+        <td>${i.nombre}</td>
+        <td class="qty" onclick="editarCantidad(${idx})">${i.cantidad}</td>
+        <td>$${p.toFixed(2)}</td>
+        <td>$${sub.toFixed(2)}</td>
+      </tr>`;
+  });
+  total.textContent=sum.toFixed(2);
+}
+
+// ==== UTILS ====
+function closeModals(){
+  clienteModal.style.display="none";
+  productoModal.style.display="none";
+  codigo.focus();
+}
+
+// ==== KEYS ====
+document.addEventListener("keydown",e=>{
+  if(e.key==="F2"){e.preventDefault();openProductoModal();}
+  if(e.key==="F3"){e.preventDefault();openClienteModal();}
+  if(e.key==="Escape") closeModals();
+  if(e.key==="Enter" && document.activeElement===codigo){
+    const p=productos.find(p=>p.codigo===codigo.value);
+    if(p) addProducto(p);
+    codigo.value="";
+  }
+});
+</script>
+
+</body>
+</html>
